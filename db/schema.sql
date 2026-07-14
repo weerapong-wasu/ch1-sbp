@@ -269,7 +269,8 @@ create policy "public_cert_read" on public.rooms
 
 -- ════════════════════════════════════════════════════════════════════
 -- scope_ext — EXT scope: rope-access facade tracking by Zone × Elevation
--- zone: facade (North/East/South/West); elevation: floor band (e.g. 'G-8')
+-- zone: facade (North/East/South — West is party wall, out of scope);
+-- elevation: floor band (e.g. 'G-8')
 -- status: pending | inprogress | complete | defect
 -- ════════════════════════════════════════════════════════════════════
 create table if not exists public.scope_ext (

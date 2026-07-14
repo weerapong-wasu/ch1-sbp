@@ -34,7 +34,8 @@ The new Supabase project is **empty** — run `db/schema.sql` FIRST (creates all
 - `db/schema.sql` — full core schema + `scope_ext` + projects seed + RLS (run first)
 - `db/rls_photos.sql` — RLS for `photos` table + `storage.objects` (bucket `ch1-sbp-photos`, also created here)
 - `db/payment_milestones.sql` — table, 4-installment seed, RLS
-- `db/scope_ext_seed.sql` — façade zone × elevation grid seed (16 cells)
+- `db/scope_ext_seed.sql` — façade zone × elevation grid seed (12 cells)
+- `db/scope_ext_remove_west.sql` — one-off: deletes West façade rows left by the original 16-cell seed (no-op on a fresh DB)
 
 RLS pattern across all tables: client = read-only (SELECT for `authenticated`); admin/internal = full read/write (INSERT/UPDATE/DELETE gated by a `profiles.role IN ('admin','internal')` exists-clause).
 
@@ -66,7 +67,9 @@ flLabel(n)  // 0 → "G" (Ground), else the number
 
 Single structure. `floor_no` 0 = Ground (displayed "G"), 1–32 = upper floors. `floor_progress.building` is always `'M'`. The legacy A/B/C 3-building model is gone; `daily_reports.bldg_a_pct` now holds the single-building %, `bldg_b/c_pct` are written 0.
 
-EXT scope grid: facade zones North/East/South/West × elevation bands `G-8 / 9-16 / 17-24 / 25-32` (see `db/scope_ext_seed.sql`). The EXT tab cycles a cell pending→inprogress→complete→defect on tap, then `saveScopeExt()` upserts changed cells.
+EXT scope grid: facade zones North/East/South × elevation bands `G-8 / 9-16 / 17-24 / 25-32` = 12 cells (see `db/scope_ext_seed.sql`). The EXT tab cycles a cell pending→inprogress→complete→defect on tap, then `saveScopeExt()` upserts changed cells.
+
+**West façade is out of scope** — it is the party wall: no paint scope, absent from the damage survey and from contract -002/2569. The active zone list is `EXT_ZONES` (derived from `ZONE_ORDER`), and `loadScopeExt()` filters fetched rows through it, so a stray West row in the DB can never render or skew the EXT %. Changing `ZONE_ORDER` is the single place that controls which façades exist.
 
 ### Data flow quirks to know
 

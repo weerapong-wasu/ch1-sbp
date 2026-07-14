@@ -3186,7 +3186,11 @@ let scopeExt=[];                         // rows from scope_ext
 const scopeExtChanged=new Set();         // ids edited since last save
 const EXT_CYCLE=['pending','inprogress','complete','defect'];
 const EXT_PCT={pending:0,inprogress:50,complete:100};   // defect keeps its pct
-const ZONE_ORDER={North:0,East:1,South:2,West:3};
+// West façade is the party-wall side — no paint scope, absent from the damage survey
+// and from both signed contracts. Excluded here as well as in the seed so that any
+// rows left over from the original 16-cell seed never render.
+const ZONE_ORDER={North:0,East:1,South:2};
+const EXT_ZONES=Object.keys(ZONE_ORDER);
 function extColor(s){return s==='complete'?'var(--green)':s==='inprogress'?'var(--amber)':s==='defect'?'var(--red)':'var(--t3)';}
 function extLbl(s){return{pending:'⏳ Pending',inprogress:'🔄 In Progress',complete:'✅ Complete',defect:'⚠️ Defect/Hold'}[s]||s;}
 function elevRank(e){const m=String(e).match(/\d+/);return String(e).toUpperCase().startsWith('G')?0:(m?+m[0]:999);}
@@ -3199,7 +3203,7 @@ async function loadScopeExt(){
     const{data,error}=await sb.from('scope_ext')
       .select('*').eq('project_id',PROJECT_ID);
     if(error) throw error;
-    scopeExt=(data||[]).slice().sort((a,b)=>
+    scopeExt=(data||[]).filter(r=>EXT_ZONES.includes(r.zone)).sort((a,b)=>
       (ZONE_ORDER[a.zone]??9)-(ZONE_ORDER[b.zone]??9) || elevRank(a.elevation)-elevRank(b.elevation));
     scopeExtChanged.clear();
     if(!scopeExt.length){
