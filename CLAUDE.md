@@ -4,9 +4,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Chapter One Shine Bang Pho (CH1-SBP) — Daily Progress Report system for Forma Corporations. Single structure, 33 in-scope floors (Ground + Floor 1–32). Two work scopes: **EXT** (exterior façade — crack repair + repaint, by rope access, tracked Zone × Elevation) and **INT** (interior — crack/ceiling/flooring/paint, tracked room-by-room per floor). Tracks progress, manpower/safety, site photos, rooms. Contract CH1-SBP/FORMA/001/2569 (total value 6,500,000 THB). Adapted from the Chapter One Modern Dutch base.
+Chapter One Shine Bang Pho (CH1-SBP) — Daily Progress Report system for Forma Corporations. Single structure, 33 in-scope floors (Ground + Floor 1–32). Two work scopes: **EXT** (exterior façade — crack repair + repaint, by rope access, tracked Zone × Elevation) and **INT** (interior — crack/ceiling/flooring/paint, tracked room-by-room per floor). Tracks progress, manpower/safety, site photos, rooms. Adapted from the Chapter One Modern Dutch base.
 
-⚠️ The Supabase **anon key is a PLACEHOLDER** (`index.html` SUPABASE_ANON = 'PLACEHOLDER_ANON_KEY'). The app cannot connect until the real anon/public key from the `wvihzrdokwpjeneycppv` project is filled into both `index.html` and `.env.local`.
+### Contract value (authoritative)
+
+The work is **two signed contracts**, not one. Combined value **฿1,606,102.64**:
+
+| Contract | Scope | Value |
+|---|---|---|
+| PS-CH-BPO-FLOMA-001/2569 | Interior (INT) | ฿1,345,450.64 |
+| PS-CH-BPO-FLOMA-002/2569 | Exterior façade (EXT) | ฿260,652.00 |
+
+⚠️ **฿6,500,000 is wrong** — it is a stale figure inherited from the Chapter One Modern Dutch base and is still hardcoded in several places (`index.html` cover/header/client band, `db/schema.sql` + `db/setup_all.sql` projects seed, `db/payment_milestones.sql` seed, `db/evm_baseline.sql` `bac_thb`). Anything reading those — the payment milestones and the whole EVM baseline (BAC → CPI/SPI/EAC) — is computing against a contract value ~4× too large. Being corrected in Stage 3; do not treat 6.5M as authoritative anywhere.
+
+The BOQ PDFs in the repo root (`BOQ Chapter One Shine Bangpo_*.pdf`, dated 30/4/2569, totalling ฿1,900,000) are an **earlier superseded costing round** — they are not the ใบเสนอราคา (19 พ.ค. 2569) that the contracts incorporate at item 2.1, and they do not reconcile to the contract values above. Do not price anything from them.
+
+### Supabase key
+
+`SUPABASE_ANON` in `index.html` is the **live anon/public key** — this is correct and intended. The anon key is designed to ship in client-side code; every table is protected by RLS (see below), so it grants nothing on its own. Anonymous reads return `[]` rather than data. Do not treat it as a leaked secret. (The **service_role** key is the one that must never appear here.)
 
 ## Architecture
 

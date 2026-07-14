@@ -105,7 +105,10 @@ values (
   'CH1-SBP-2026',
   'Chapter One Shine Bang Pho',
   'CH1-SBP/FORMA/001/2569',
-  6500000.00,
+  -- Combined value of BOTH signed contracts:
+  --   PS-CH-BPO-FLOMA-001/2569 (interior) 1,345,450.64
+  -- + PS-CH-BPO-FLOMA-002/2569 (exterior)   260,652.00
+  1606102.64,
   180,
   '2026-04-01'
 )
@@ -474,20 +477,30 @@ create index if not exists idx_payment_milestones_project
   on public.payment_milestones (project_id, milestone_no);
 
 -- ─── seed: CH1-SBP 4 installments ───────────────────────────────────
--- Source: contract CH1-SBP/FORMA/001/2569
--- Total contract value: 6,500,000.00 THB
--- ⚠️ Thresholds/amounts below are a sensible default that sums to the
---    contract value — CONFIRM against the signed payment schedule and
---    adjust the VALUES rows if the contract differs.
+-- Total contract value: 1,606,102.64 THB — the COMBINED value of both
+-- signed contracts (001 interior 1,345,450.64 + 002 exterior 260,652.00).
+--
+-- Amounts below were rescaled from a stale 6,500,000.00. The split is
+-- unchanged (20/30/30/20, exactly as before) and the four amounts still
+-- reconcile to the contract value to the cent:
+--   321,220.53 + 481,830.79 + 481,830.79 + 321,220.53 = 1,606,102.64 ✓
+-- Thresholds and billing logic are untouched.
+--
+-- ⚠️ This table BLENDS the two contracts into one payment schedule
+--    driven by a single overall %. That is the defect Stage 3 replaces
+--    (see db/contracts.sql — per-contract, trigger-driven). This seed is
+--    an interim correction so the live numbers are not wrong; it is not
+--    the target model. Thresholds/amounts here are still a default, NOT
+--    read off the signed payment schedule — confirm before relying on them.
 insert into public.payment_milestones
   (project_id, milestone_no, milestone_name, threshold_pct, amount, status)
 select p.id, v.milestone_no, v.milestone_name, v.threshold_pct, v.amount, 'pending'
 from public.projects p
 cross join (values
-  (1, 'ลงนามสัญญา / เงินล่วงหน้า',   0.00,  1300000.00),
-  (2, 'ดำเนินงานเสร็จ 40%',          40.00,  1950000.00),
-  (3, 'ดำเนินงานเสร็จ 75%',          75.00,  1950000.00),
-  (4, 'เสร็จ 100% + ส่งมอบ',        100.00,  1300000.00)
+  (1, 'ลงนามสัญญา / เงินล่วงหน้า',   0.00,   321220.53),
+  (2, 'ดำเนินงานเสร็จ 40%',          40.00,   481830.79),
+  (3, 'ดำเนินงานเสร็จ 75%',          75.00,   481830.79),
+  (4, 'เสร็จ 100% + ส่งมอบ',        100.00,   321220.53)
 ) as v(milestone_no, milestone_name, threshold_pct, amount)
 where p.code = 'CH1-SBP-2026'
 on conflict (project_id, milestone_no) do nothing;
@@ -584,14 +597,16 @@ create index if not exists idx_evm_baseline_project_locked
 
 -- ─── seed: Chapter One R3 baseline ──────────────────────────────────
 -- Source: Master Schedule R3 + Contract CH1-SBP/FORMA/001/2569
--- Total contract value: 6,500,000.00 THB · 180 working days
+-- Total contract value: 1,606,102.64 THB · 180 working days
+-- (001 interior 1,345,450.64 + 002 exterior 260,652.00)
+-- bac_thb is the EVM denominator — CPI/SPI/EAC are all derived from it.
 insert into public.evm_baseline
   (project_id, revision, plan_day_array, plan_pct_array, bac_thb, note, locked_at)
 select p.id,
        'R3',
        '[1,20,40,60,90,120,150,180]'::jsonb,
        '[0,10,32,44,58,72,87,100]'::jsonb,
-       6500000.00,
+       1606102.64,
        'Initial baseline imported from Master Schedule R3.',
        now()
 from public.projects p

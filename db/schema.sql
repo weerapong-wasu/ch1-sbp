@@ -93,7 +93,10 @@ values (
   'CH1-SBP-2026',
   'Chapter One Shine Bang Pho',
   'CH1-SBP/FORMA/001/2569',
-  6500000.00,
+  -- Combined value of BOTH signed contracts:
+  --   PS-CH-BPO-FLOMA-001/2569 (interior) 1,345,450.64
+  -- + PS-CH-BPO-FLOMA-002/2569 (exterior)   260,652.00
+  1606102.64,
   180,
   '2026-04-01'
 )
