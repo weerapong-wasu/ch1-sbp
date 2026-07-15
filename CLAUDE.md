@@ -4,9 +4,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Chapter One Shine Bang Pho (CH1-SBP) — Daily Progress Report system for Forma Corporations. Single structure, 33 in-scope floors (Ground + Floor 1–32). Two work scopes: **EXT** (exterior façade — crack repair + repaint, by rope access, tracked Zone × Elevation) and **INT** (interior — crack/ceiling/flooring/paint, tracked room-by-room per floor). Tracks progress, manpower/safety, site photos, rooms. Contract CH1-SBP/FORMA/001/2569 (total value 6,500,000 THB). Adapted from the Chapter One Modern Dutch base.
+Chapter One Shine Bang Pho (CH1-SBP) — Daily Progress Report system for Forma Corporations. Single structure, 33 in-scope floors (Ground + Floor 1–32). Two work scopes: **EXT** (exterior façade — crack repair + repaint, by rope access, tracked Zone × Elevation) and **INT** (interior — crack/ceiling/flooring/paint, tracked room-by-room per floor). Tracks progress, manpower/safety, site photos, rooms. Adapted from the Chapter One Modern Dutch base.
 
-⚠️ The Supabase **anon key is a PLACEHOLDER** (`index.html` SUPABASE_ANON = 'PLACEHOLDER_ANON_KEY'). The app cannot connect until the real anon/public key from the `wvihzrdokwpjeneycppv` project is filled into both `index.html` and `.env.local`.
+### Contract value (authoritative)
+
+The work is **two signed contracts**, not one. Combined value **฿1,606,102.64**:
+
+| Contract | Scope | Value |
+|---|---|---|
+| PS-CH-BPO-FLOMA-001/2569 | Interior (INT) | ฿1,345,450.64 |
+| PS-CH-BPO-FLOMA-002/2569 | Exterior façade (EXT) | ฿260,652.00 |
+
+⚠️ **฿6,500,000 is wrong** — it is a stale figure inherited from the Chapter One Modern Dutch base and is still hardcoded in several places (`index.html` cover/header/client band, `db/schema.sql` + `db/setup_all.sql` projects seed, `db/payment_milestones.sql` seed, `db/evm_baseline.sql` `bac_thb`). Anything reading those — the payment milestones and the whole EVM baseline (BAC → CPI/SPI/EAC) — is computing against a contract value ~4× too large. Being corrected in Stage 3; do not treat 6.5M as authoritative anywhere.
+
+The BOQ PDFs in the repo root (`BOQ Chapter One Shine Bangpo_*.pdf`, dated 30/4/2569, totalling ฿1,900,000) are an **earlier superseded costing round** — they are not the ใบเสนอราคา (19 พ.ค. 2569) that the contracts incorporate at item 2.1, and they do not reconcile to the contract values above. Do not price anything from them.
+
+### Supabase key
+
+`SUPABASE_ANON` in `index.html` is the **live anon/public key** — this is correct and intended. The anon key is designed to ship in client-side code; every table is protected by RLS (see below), so it grants nothing on its own. Anonymous reads return `[]` rather than data. Do not treat it as a leaked secret. (The **service_role** key is the one that must never appear here.)
 
 ## Architecture
 
@@ -34,7 +49,8 @@ The new Supabase project is **empty** — run `db/schema.sql` FIRST (creates all
 - `db/schema.sql` — full core schema + `scope_ext` + projects seed + RLS (run first)
 - `db/rls_photos.sql` — RLS for `photos` table + `storage.objects` (bucket `ch1-sbp-photos`, also created here)
 - `db/payment_milestones.sql` — table, 4-installment seed, RLS
-- `db/scope_ext_seed.sql` — façade zone × elevation grid seed (16 cells)
+- `db/scope_ext_seed.sql` — façade zone × elevation grid seed (12 cells)
+- `db/scope_ext_remove_west.sql` — one-off: deletes West façade rows left by the original 16-cell seed (no-op on a fresh DB)
 
 RLS pattern across all tables: client = read-only (SELECT for `authenticated`); admin/internal = full read/write (INSERT/UPDATE/DELETE gated by a `profiles.role IN ('admin','internal')` exists-clause).
 
@@ -66,7 +82,9 @@ flLabel(n)  // 0 → "G" (Ground), else the number
 
 Single structure. `floor_no` 0 = Ground (displayed "G"), 1–32 = upper floors. `floor_progress.building` is always `'M'`. The legacy A/B/C 3-building model is gone; `daily_reports.bldg_a_pct` now holds the single-building %, `bldg_b/c_pct` are written 0.
 
-EXT scope grid: facade zones North/East/South/West × elevation bands `G-8 / 9-16 / 17-24 / 25-32` (see `db/scope_ext_seed.sql`). The EXT tab cycles a cell pending→inprogress→complete→defect on tap, then `saveScopeExt()` upserts changed cells.
+EXT scope grid: facade zones North/East/South × elevation bands `G-8 / 9-16 / 17-24 / 25-32` = 12 cells (see `db/scope_ext_seed.sql`). The EXT tab cycles a cell pending→inprogress→complete→defect on tap, then `saveScopeExt()` upserts changed cells.
+
+**West façade is out of scope** — it is the party wall: no paint scope, absent from the damage survey and from contract -002/2569. The active zone list is `EXT_ZONES` (derived from `ZONE_ORDER`), and `loadScopeExt()` filters fetched rows through it, so a stray West row in the DB can never render or skew the EXT %. Changing `ZONE_ORDER` is the single place that controls which façades exist.
 
 ### Data flow quirks to know
 

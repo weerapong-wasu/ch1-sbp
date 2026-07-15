@@ -29,14 +29,16 @@ create index if not exists idx_evm_baseline_project_locked
 
 -- ─── seed: Chapter One R3 baseline ──────────────────────────────────
 -- Source: Master Schedule R3 + Contract CH1-SBP/FORMA/001/2569
--- Total contract value: 6,500,000.00 THB · 180 working days
+-- Total contract value: 1,606,102.64 THB · 180 working days
+-- (001 interior 1,345,450.64 + 002 exterior 260,652.00)
+-- bac_thb is the EVM denominator — CPI/SPI/EAC are all derived from it.
 insert into public.evm_baseline
   (project_id, revision, plan_day_array, plan_pct_array, bac_thb, note, locked_at)
 select p.id,
        'R3',
        '[1,20,40,60,90,120,150,180]'::jsonb,
        '[0,10,32,44,58,72,87,100]'::jsonb,
-       6500000.00,
+       1606102.64,
        'Initial baseline imported from Master Schedule R3.',
        now()
 from public.projects p

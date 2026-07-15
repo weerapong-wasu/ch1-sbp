@@ -93,7 +93,10 @@ values (
   'CH1-SBP-2026',
   'Chapter One Shine Bang Pho',
   'CH1-SBP/FORMA/001/2569',
-  6500000.00,
+  -- Combined value of BOTH signed contracts:
+  --   PS-CH-BPO-FLOMA-001/2569 (interior) 1,345,450.64
+  -- + PS-CH-BPO-FLOMA-002/2569 (exterior)   260,652.00
+  1606102.64,
   180,
   '2026-04-01'
 )
@@ -269,7 +272,8 @@ create policy "public_cert_read" on public.rooms
 
 -- ════════════════════════════════════════════════════════════════════
 -- scope_ext — EXT scope: rope-access facade tracking by Zone × Elevation
--- zone: facade (North/East/South/West); elevation: floor band (e.g. 'G-8')
+-- zone: facade (North/East/South — West is party wall, out of scope);
+-- elevation: floor band (e.g. 'G-8')
 -- status: pending | inprogress | complete | defect
 -- ════════════════════════════════════════════════════════════════════
 create table if not exists public.scope_ext (
