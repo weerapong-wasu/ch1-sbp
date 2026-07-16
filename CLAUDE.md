@@ -17,6 +17,8 @@ The work is **two signed contracts**, not one. Combined value **฿1,606,102.64*
 
 ⚠️ **฿6,500,000 is wrong** — it is a stale figure inherited from the Chapter One Modern Dutch base and is still hardcoded in several places (`index.html` cover/header/client band, `db/schema.sql` + `db/setup_all.sql` projects seed, `db/payment_milestones.sql` seed, `db/evm_baseline.sql` `bac_thb`). Anything reading those — the payment milestones and the whole EVM baseline (BAC → CPI/SPI/EAC) — is computing against a contract value ~4× too large. Being corrected in Stage 3; do not treat 6.5M as authoritative anywhere.
 
+> 🚫 **DEPLOY GATE — `feature/daily-ext-reporting`:** Do **NOT** deploy this branch to production until `db/fix_contract_value.sql` has been run on Supabase **and** its §5 verify shows **variance = 0.00**. Stage 5b made the Report page's payment block read live from `payment_milestones` with `Outstanding = sum(milestones) − Received` (self-reconciling by design). If the DB still holds the stale 6.5M milestones, the **client-facing Report page will display self-inconsistent figures** — Received + Outstanding will total ~฿6.5M next to a Contract cell of ฿1,606,102.64. Run the SQL, confirm variance 0.00, *then* deploy.
+
 The BOQ PDFs in the repo root (`BOQ Chapter One Shine Bangpo_*.pdf`, dated 30/4/2569, totalling ฿1,900,000) are an **earlier superseded costing round** — they are not the ใบเสนอราคา (19 พ.ค. 2569) that the contracts incorporate at item 2.1, and they do not reconcile to the contract values above. Do not price anything from them.
 
 ### Supabase key
